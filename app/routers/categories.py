@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 
 from app.db.session import get_db
 from app.models.category import Category
-from app.schemas.category import CategoryRead
+from app.schemas.category import CategoryCreate, CategoryRead
 
 router = APIRouter(prefix="/categories", tags=["Categories"])
 
