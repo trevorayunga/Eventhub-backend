@@ -38,3 +38,14 @@ def delete_category(category_id: int, db: Session = Depends(get_db)):
         raise HTTPException(status_code=404, detail="Category not found")
     db.delete(category)
     db.commit()
+
+
+@router.put("/{category_id}", response_model=CategoryRead, summary="Update a category")
+def update_category(category_id: int, data: CategoryCreate, db: Session = Depends(get_db)):
+    category = db.get(Category, category_id)
+    if category is None:
+        raise HTTPException(status_code=404, detail="Category not found")
+    category.name = data.name
+    db.commit()
+    db.refresh(category)
+    return category
