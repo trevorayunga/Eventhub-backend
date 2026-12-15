@@ -6,4 +6,5 @@ __pycache__/
 .coverage
 htmlcov/
 .idea/
-.vscode/
+.vscode/.env
+dev.db
