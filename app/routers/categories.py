@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -21,3 +21,20 @@ def create_category(data: CategoryCreate, db: Session = Depends(get_db)):
     db.commit()
     db.refresh(category)
     return category
+
+
+@router.get("/{category_id}", response_model=CategoryRead, summary="Get one category")
+def get_category(category_id: int, db: Session = Depends(get_db)):
+    category = db.get(Category, category_id)
+    if category is None:
+        raise HTTPException(status_code=404, detail="Category not found")
+    return category
+
+
+@router.delete("/{category_id}", status_code=204, summary="Delete a category")
+def delete_category(category_id: int, db: Session = Depends(get_db)):
+    category = db.get(Category, category_id)
+    if category is None:
+        raise HTTPException(status_code=404, detail="Category not found")
+    db.delete(category)
+    db.commit()
