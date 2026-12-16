@@ -54,3 +54,119 @@ def test_unknown_event_gives_404_with_detail(api):
 
     assert response.status_code == 404
     assert response.json() == {"detail": "Event not found"}
+
+
+# ---------- create, edit, delete ----------
+
+def event_payload(**changes):
+    """A valid body for POST /events. Pass keyword arguments to change a field."""
+    payload = {
+        "title": "New event",
+        "venue": "Main hall",
+        "start_time": "2027-01-10T09:00:00Z",
+        "end_time": "2027-01-10T12:00:00Z",
+        "capacity": 20,
+    }
+    payload.update(changes)
+    return payload
+
+
+def test_organizer_can_create_event(api, make_user):
+    organizer = make_user("Olivia", role="organizer")
+
+    response = api.as_user(organizer).post("/api/v1/events", json=event_payload())
+
+    assert response.status_code == 201
+    body = response.json()
+    assert body["title"] == "New event"
+    assert body["organizer_id"] == organizer.id  # set by the server
+    assert body["status"] == "published"
+
+
+def test_normal_user_cannot_create_event(api, make_user):
+    amina = make_user("Amina")
+
+    response = api.as_user(amina).post("/api/v1/events", json=event_payload())
+
+    assert response.status_code == 403
+
+
+def test_create_rejects_end_before_start(api, make_user):
+    organizer = make_user("Olivia", role="organizer")
+    bad = event_payload(end_time="2027-01-10T08:00:00Z")
+
+    response = api.as_user(organizer).post("/api/v1/events", json=bad)
+
+    assert response.status_code == 400
+
+
+def test_create_rejects_unknown_category(api, make_user):
+    organizer = make_user("Olivia", role="organizer")
+
+    response = api.as_user(organizer).post("/api/v1/events", json=event_payload(category_id=999))
+
+    assert response.status_code == 400
+    assert response.json() == {"detail": "Category not found"}
+
+
+def test_owner_can_edit_only_the_fields_sent(api, make_user, make_event):
+    organizer = make_user("Olivia", role="organizer")
+    event = make_event(organizer)
+
+    response = api.as_user(organizer).put(
+        "/api/v1/events/" + str(event.id), json={"title": "Renamed"}
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["title"] == "Renamed"
+    assert body["venue"] == "Test hall"  # untouched
+
+
+def test_edit_checks_new_end_against_saved_start(api, make_user, make_event):
+    organizer = make_user("Olivia", role="organizer")
+    event = make_event(organizer)
+
+    response = api.as_user(organizer).put(
+        "/api/v1/events/" + str(event.id), json={"end_time": "2020-01-01T00:00:00Z"}
+    )
+
+    assert response.status_code == 400
+
+
+def test_other_organizer_cannot_edit_or_delete(api, make_user, make_event):
+    owner = make_user("Olivia", role="organizer")
+    other = make_user("Oscar", role="organizer")
+    event = make_event(owner)
+    url = "/api/v1/events/" + str(event.id)
+
+    assert api.as_user(other).put(url, json={"title": "Hijacked"}).status_code == 403
+    assert api.as_user(other).delete(url).status_code == 403
+
+
+def test_admin_can_edit_any_event(api, make_user, make_event):
+    owner = make_user("Olivia", role="organizer")
+    admin = make_user("Root", role="admin")
+    event = make_event(owner)
+
+    response = api.as_user(admin).put("/api/v1/events/" + str(event.id), json={"title": "By admin"})
+
+    assert response.status_code == 200
+    assert response.json()["title"] == "By admin"
+
+
+def test_owner_can_delete_event(api, make_user, make_event):
+    organizer = make_user("Olivia", role="organizer")
+    event = make_event(organizer)
+    url = "/api/v1/events/" + str(event.id)
+
+    assert api.as_user(organizer).delete(url).status_code == 204
+    assert api.get(url).status_code == 404
+
+
+def test_edit_unknown_event_gives_404(api, make_user):
+    organizer = make_user("Olivia", role="organizer")
+
+    response = api.as_user(organizer).put("/api/v1/events/999", json={"title": "x"})
+
+    assert response.status_code == 404
