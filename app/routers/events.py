@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
 from app.db.session import get_db
-from app.schemas.event import EventPage
+from app.schemas.event import EventOut, EventPage
 from app.services import event_service
 
 # No thinking in this file, it only passes things to the service
@@ -16,3 +16,8 @@ def list_events(
     db: Session = Depends(get_db),
 ):
     return event_service.list_events(db, page, limit)
+
+
+@router.get("/{event_id}", response_model=EventOut, summary="Get one event")
+def get_event(event_id: int, db: Session = Depends(get_db)):
+    return event_service.get_event(db, event_id)
