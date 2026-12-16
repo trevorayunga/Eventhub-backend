@@ -29,3 +29,10 @@ def test_missing_category(admin_api):
     assert admin_api.get("/api/v1/categories/999").status_code == 404
     assert admin_api.put("/api/v1/categories/999", json={"name": "X"}).status_code == 404
     assert admin_api.delete("/api/v1/categories/999").status_code == 404
+
+
+def test_normal_user_cannot_change_categories(api, make_user):
+    api.as_user(make_user("Amina"))
+    assert api.post("/api/v1/categories/", json={"name": "X"}).status_code == 403
+    assert api.put("/api/v1/categories/1", json={"name": "X"}).status_code == 403
+    assert api.delete("/api/v1/categories/1").status_code == 403
