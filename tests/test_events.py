@@ -1,3 +1,6 @@
+from app.models.category import Category
+
+
 def test_list_returns_our_page_format(api, make_user, make_event):
     boss = make_user("Boss")
     for _ in range(3):
@@ -285,3 +288,50 @@ def test_edit_unknown_event_gives_404(api, make_user):
     response = api.as_user(organizer).put("/api/v1/events/999", json={"title": "x"})
 
     assert response.status_code == 404
+
+
+# ---------- search and category filter ----------
+
+def test_search_matches_title_or_description_ignoring_case(api, db, make_user, make_event):
+    boss = make_user("Boss")
+    by_title = make_event(boss)
+    by_description = make_event(boss)
+    make_event(boss)  # matches nothing
+    by_title.title = "Python Meetup"
+    by_description.description = "We talk about PYTHON"
+    db.commit()
+
+    body = api.get("/api/v1/events?search=python").json()
+
+    assert body["total"] == 2
+    assert {item["id"] for item in body["items"]} == {by_title.id, by_description.id}
+
+
+def test_search_treats_percent_as_normal_text(api, make_user, make_event):
+    make_event(make_user("Boss"))
+
+    assert api.get("/api/v1/events?search=%25").json()["total"] == 0  # %25 means %
+
+
+def test_search_keeps_drafts_hidden(api, make_user, make_event):
+    make_event(make_user("Boss"), status="draft")
+
+    assert api.get("/api/v1/events?search=test").json()["total"] == 0
+
+
+def test_category_filter_works_with_search_and_pages(api, db, make_user, make_event):
+    boss = make_user("Boss")
+    music = Category(name="Music")
+    db.add(music)
+    db.commit()
+    for _ in range(3):
+        event = make_event(boss)
+        event.category_id = music.id
+    make_event(boss)  # no category
+    db.commit()
+
+    url = "/api/v1/events?search=test&limit=2&category_id=" + str(music.id)
+    body = api.get(url).json()
+
+    assert body["total"] == 3  # counts every match, not just this page
+    assert len(body["items"]) == 2
