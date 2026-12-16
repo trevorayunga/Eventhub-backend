@@ -6,6 +6,7 @@ __pycache__/
 .coverage
 htmlcov/
 .idea/
+dev.db
 .vscode/
 firebase.json
 firebase-key.json
