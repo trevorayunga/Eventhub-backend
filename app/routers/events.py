@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
-from app.core.deps import require_role
+from app.core.deps import get_current_user, require_role
 from app.db.session import get_db
 from app.models.user import User
 from app.schemas.event import EventCreate, EventOut, EventPage, EventUpdate
@@ -22,8 +22,16 @@ def list_events(
     return event_service.list_events(db, page, limit, search, category_id)
 
 
-# Later, GET /events/mine goes HERE, above /{event_id}.
-# FastAPI checks routes from top to bottom, so "mine" must come first.
+# "/mine" must stay ABOVE "/{event_id}". FastAPI checks routes from top to
+# bottom, so otherwise "mine" would be read as an event id.
+@router.get("/mine", response_model=EventPage, summary="List my events (logged in)")
+def list_my_events(
+    page: int = Query(1, ge=1),
+    limit: int = Query(10, ge=1, le=100),
+    user: User = Depends(get_current_user),  # who is asking comes from the token
+    db: Session = Depends(get_db),
+):
+    return event_service.list_my_events(db, user, page, limit)
 
 
 @router.get("/{event_id}", response_model=EventOut, summary="Get one event")
