@@ -1,5 +1,4 @@
 from contextlib import asynccontextmanager
-from app.routers import admin, auth, categories, comments, rsvps
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -30,6 +29,8 @@ app.include_router(categories.router, prefix="/api/v1")
 app.include_router(comments.router, prefix="/api/v1")
 app.include_router(admin.router, prefix="/api/v1")
 app.include_router(rsvps.router, prefix="/api/v1")
+
+
 @app.get("/")
 def root():
     return {"message": "Event Hub API is running"}

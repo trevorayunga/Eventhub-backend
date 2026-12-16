@@ -1,10 +1,9 @@
 from datetime import datetime
-from typing import List, Optional
 
 from pydantic import BaseModel, ConfigDict
 
 
-# what the frontend get back from us after join or cancel
+# what the frontend get back from us
 class RSVPOut(BaseModel):
     # lets pydantic read straight from the database object
     model_config = ConfigDict(from_attributes=True)
@@ -16,28 +15,28 @@ class RSVPOut(BaseModel):
     created_at: datetime
 
 
-# used by the button, to know the label it must show
+# answer for the RSVP button: how many seats left and what am I
 class RSVPStatusOut(BaseModel):
     seats_left: int
-    # going, waitlist or None when user have not joined
-    my_status: Optional[str] = None
+    my_status: str | None
 
 
+# one person inside the attendee list (organizer and admin only)
 class AttendeeOut(BaseModel):
     user_id: int
-    # name can be empty for some users
-    name: Optional[str] = None
+    name: str | None
     status: str
     created_at: datetime
 
 
 class AttendeePage(BaseModel):
-    items: List[AttendeeOut]
+    items: list[AttendeeOut]
     total: int
     page: int
     limit: int
 
 
+# one row of the My Events page
 class MyRSVPOut(BaseModel):
     event_id: int
     event_title: str
@@ -46,7 +45,7 @@ class MyRSVPOut(BaseModel):
 
 
 class MyRSVPPage(BaseModel):
-    items: List[MyRSVPOut]
+    items: list[MyRSVPOut]
     total: int
     page: int
     limit: int
