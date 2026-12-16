@@ -46,6 +46,15 @@ def list_events(
     return {"items": items, "total": total, "page": page, "limit": limit}
 
 
+def list_my_events(db: Session, user: User, page: int, limit: int):
+    """Events the logged-in user organizes, including drafts and cancelled ones."""
+    query = db.query(Event).filter(Event.organizer_id == user.id)
+    total = query.count()
+    skip = (page - 1) * limit
+    items = query.order_by(Event.start_time, Event.id).offset(skip).limit(limit).all()
+    return {"items": items, "total": total, "page": page, "limit": limit}
+
+
 def get_event(db: Session, event_id: int):
     """Return one event, or a 404 if it does not exist."""
     event = db.query(Event).filter(Event.id == event_id).first()
