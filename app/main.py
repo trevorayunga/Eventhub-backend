@@ -6,6 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.core.config import settings
 from app.core.firebase import init_firebase
 from app.routers import admin, auth, categories, comments, rsvps
+from app.routers import events
 
 
 @asynccontextmanager
@@ -29,6 +30,7 @@ app.include_router(categories.router, prefix="/api/v1")
 app.include_router(comments.router, prefix="/api/v1")
 app.include_router(admin.router, prefix="/api/v1")
 app.include_router(rsvps.router, prefix="/api/v1")
+app.include_router(events.router, prefix="/api/v1")
 
 
 @app.get("/")

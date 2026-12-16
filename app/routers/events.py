@@ -1,0 +1,57 @@
+from fastapi import APIRouter, Depends, Query
+from sqlalchemy.orm import Session
+
+from app.core.deps import require_role
+from app.db.session import get_db
+from app.models.user import User
+from app.schemas.event import EventCreate, EventOut, EventPage, EventUpdate
+from app.services import event_service
+
+# No thinking in this file, it only passes things to the service
+router = APIRouter(prefix="/events", tags=["events"])
+
+
+@router.get("", response_model=EventPage, summary="List events (paginated)")
+def list_events(
+    page: int = Query(1, ge=1),            # page number, minimum 1
+    limit: int = Query(10, ge=1, le=100),  # items per page, 1 to 100
+    db: Session = Depends(get_db),
+):
+    return event_service.list_events(db, page, limit)
+
+
+# Later, GET /events/mine goes HERE, above /{event_id}.
+# FastAPI checks routes from top to bottom, so "mine" must come first.
+
+
+@router.get("/{event_id}", response_model=EventOut, summary="Get one event")
+def get_event(event_id: int, db: Session = Depends(get_db)):
+    return event_service.get_event(db, event_id)
+
+
+@router.post("", response_model=EventOut, status_code=201, summary="Create an event (organizer or admin)")
+def create_event(
+    data: EventCreate,
+    user: User = Depends(require_role("organizer", "admin")),
+    db: Session = Depends(get_db),
+):
+    return event_service.create_event(db, data, user)
+
+
+@router.put("/{event_id}", response_model=EventOut, summary="Edit an event (owner or admin)")
+def update_event(
+    event_id: int,
+    data: EventUpdate,
+    user: User = Depends(require_role("organizer", "admin")),
+    db: Session = Depends(get_db),
+):
+    return event_service.update_event(db, event_id, data, user)
+
+
+@router.delete("/{event_id}", status_code=204, summary="Delete an event (owner or admin)")
+def delete_event(
+    event_id: int,
+    user: User = Depends(require_role("organizer", "admin")),
+    db: Session = Depends(get_db),
+):
+    event_service.delete_event(db, event_id, user)
