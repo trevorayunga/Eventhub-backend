@@ -1,6 +1,7 @@
 from datetime import timezone
 
 from fastapi import HTTPException
+from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
 from app.models.category import Category
@@ -9,10 +10,31 @@ from app.models.user import User
 from app.schemas.event import EventCreate, EventUpdate
 
 
-def list_events(db: Session, page: int, limit: int):
+def list_events(
+    db: Session,
+    page: int,
+    limit: int,
+    search: str | None = None,
+    category_id: int | None = None,
+):
     """Return one page of events plus the total count."""
     # The public list only shows published events (drafts and cancelled stay hidden)
     query = db.query(Event).filter(Event.status == "published")
+
+    # Search: keep events whose title OR description contains the text.
+    # icontains ignores upper/lower case. autoescape makes % and _ normal characters.
+    if search and search.strip():
+        word = search.strip()
+        query = query.filter(
+            or_(
+                Event.title.icontains(word, autoescape=True),
+                Event.description.icontains(word, autoescape=True),
+            )
+        )
+
+    # Category filter (an id with no events just gives an empty list)
+    if category_id is not None:
+        query = query.filter(Event.category_id == category_id)
 
     # Count BEFORE cutting the page, so the frontend knows how many pages exist
     total = query.count()

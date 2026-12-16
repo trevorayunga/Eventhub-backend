@@ -15,9 +15,11 @@ router = APIRouter(prefix="/events", tags=["events"])
 def list_events(
     page: int = Query(1, ge=1),            # page number, minimum 1
     limit: int = Query(10, ge=1, le=100),  # items per page, 1 to 100
+    search: str | None = Query(None, max_length=100),  # text to look for
+    category_id: int | None = None,        # show only this category
     db: Session = Depends(get_db),
 ):
-    return event_service.list_events(db, page, limit)
+    return event_service.list_events(db, page, limit, search, category_id)
 
 
 # Later, GET /events/mine goes HERE, above /{event_id}.
