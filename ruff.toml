@@ -1,0 +1,5 @@
+[lint.flake8-bugbear]
+extend-immutable-calls = ["fastapi.Depends", "fastapi.Security", "fastapi.Query"]
+
+[lint.per-file-ignores]
+"tests/*" = ["B008"]

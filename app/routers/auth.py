@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.deps import get_current_user, get_decoded_token
@@ -35,7 +36,13 @@ def sync_user(
         )
         db.add(user)
 
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        # Another request created the same user a moment ago
+        db.rollback()
+        return db.query(User).filter(User.firebase_uid == uid).first()
+
     db.refresh(user)
     return user
 
