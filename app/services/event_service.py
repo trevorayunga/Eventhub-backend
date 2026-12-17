@@ -1,4 +1,4 @@
-from datetime import timezone
+from datetime import UTC
 
 from fastapi import HTTPException
 from sqlalchemy import or_
@@ -73,7 +73,7 @@ def as_utc(value):
     """Some databases give back dates without a timezone. We treat those as UTC
     so they can be compared with dates sent by the client."""
     if value.tzinfo is None:
-        return value.replace(tzinfo=timezone.utc)
+        return value.replace(tzinfo=UTC)
     return value
 
 
