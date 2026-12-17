@@ -112,3 +112,11 @@ pytest --cov=app --cov-report=term-missing
 ```
 
 Tests use an in-memory SQLite database and fake users, so no Firebase token is needed. CI requires 75% coverage. It also runs `ruff check app tests` (install with `pip install ruff`).
+
+## Sample data
+
+Register and log in on the site first, then run:
+
+    python -m scripts.seed_events you@example.com
+
+This adds 8 sample events (existing titles are skipped) and makes that user an organizer if they were a normal user. If your `.env` points to the shared database, tell the team before running it.
