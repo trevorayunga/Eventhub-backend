@@ -21,7 +21,6 @@ def event_is_over(event):
     # some databases gives back dates without timezone
     if end.tzinfo is None:
         end = end.replace(tzinfo=UTC)
-    # this give True when the end time already pass
     return end < get_now()
 
 
@@ -109,7 +108,6 @@ def get_rsvp_status(db: Session, user_id: int, event_id: int):
     event = get_event(db, event_id)
     going = count_going(db, event_id)
     seats_left = event.capacity - going
-    # never show a number which is below zero to the user
     seats_left = max(seats_left, 0)
 
     my_status = None
