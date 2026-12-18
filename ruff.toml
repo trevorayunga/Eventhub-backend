@@ -1,0 +1,10 @@
+[lint.flake8-bugbear]
+extend-immutable-calls = [
+    "fastapi.Depends",
+    "fastapi.Security",
+    "fastapi.Query",
+    "app.core.deps.require_role",
+]
+
+[lint.per-file-ignores]
+"tests/*" = ["B008"]

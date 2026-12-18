@@ -1,0 +1,67 @@
+// Event Hub database (matches app/models)
+// View it by pasting this file into https://dbdiagram.io
+
+Table users {
+  id integer [pk, increment]
+  firebase_uid varchar(128) [not null, unique]
+  name varchar(100)
+  email varchar(255) [not null, unique]
+  role varchar(20) [not null, default: 'user', note: 'user, organizer or admin']
+  created_at timestamptz [not null, default: `now()`]
+}
+
+Table categories {
+  id integer [pk, increment]
+  name varchar(100) [not null, unique]
+}
+
+Table events {
+  id integer [pk, increment]
+  title varchar(200) [not null]
+  description text
+  venue varchar(255) [not null]
+  start_time timestamptz [not null]
+  end_time timestamptz [not null]
+  capacity integer [not null]
+  status varchar(20) [not null, default: 'published']
+  organizer_id integer [not null]
+  category_id integer
+  created_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    start_time
+    organizer_id
+    category_id
+  }
+}
+
+Table rsvps {
+  id integer [pk, increment]
+  user_id integer [not null]
+  event_id integer [not null]
+  status varchar(20) [not null, default: 'going']
+  created_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    (user_id, event_id) [unique, name: 'uq_rsvp_user_event']
+  }
+}
+
+Table comments {
+  id integer [pk, increment]
+  user_id integer [not null]
+  event_id integer [not null]
+  body text [not null]
+  created_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    event_id
+  }
+}
+
+Ref: events.organizer_id > users.id [delete: restrict]
+Ref: events.category_id > categories.id [delete: set null]
+Ref: rsvps.user_id > users.id [delete: cascade]
+Ref: rsvps.event_id > events.id [delete: cascade]
+Ref: comments.user_id > users.id [delete: cascade]
+Ref: comments.event_id > events.id [delete: cascade]

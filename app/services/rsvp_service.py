@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
@@ -13,17 +13,15 @@ CANCELLED = "cancelled"
 
 
 def get_now():
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 def event_is_over(event):
     end = event.end_time
     # some databases gives back dates without timezone
     if end.tzinfo is None:
-        end = end.replace(tzinfo=timezone.utc)
-    if end < get_now():
-        return True
-    return False
+        end = end.replace(tzinfo=UTC)
+    return end < get_now()
 
 
 def get_event(db: Session, event_id: int):
@@ -110,8 +108,7 @@ def get_rsvp_status(db: Session, user_id: int, event_id: int):
     event = get_event(db, event_id)
     going = count_going(db, event_id)
     seats_left = event.capacity - going
-    if seats_left < 0:
-        seats_left = 0
+    seats_left = max(seats_left, 0)
 
     my_status = None
     rsvp = find_rsvp(db, user_id, event_id)
